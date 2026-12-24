@@ -1,0 +1,316 @@
+[gml_api]
+module GMClipper2;
+
+// GMClipper2: 2D polygon shapes for GameMaker, with Clipper2. Union, intersection, difference and xor; growing and shrinking by
+// pixels; outlines of lines; Minkowski sums; simplifying; areas and point tests; polygons with holes; triangles and vertex buffers
+// for drawing.
+//
+// A shape is a number (a handle). It holds closed paths (outlines of areas) and open paths (lines). Coordinates are kept as whole
+// numbers of 1/scale pixel (clipper_set_scale; 1/1000 pixel by default), so results are exact and the same on every platform.
+// Most games use the functions of the script GMClipper2_Tools, which take GML arrays, have optional arguments, and make buffers
+// and vertex buffers. The functions here are the ones behind them, and the simple ones.
+
+[global, bind = typed_gml]
+enum ClipperError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,   // no such shape (any more)
+    InvalidArgument = -2,
+    OutOfMemory = -3,
+    BufferTooSmall = -4,
+    InvalidData = -5,     // not a saved shape, or one with impossible numbers
+    NotPossible = -6      // for example a coordinate too large for the scale
+}
+
+// How shapes are combined (Clipper2's ClipType)
+[global, bind = typed_gml]
+enum ClipperOp : int32
+{
+    Intersection = 1,  // where both are
+    Union = 2,         // where either is
+    Difference = 3,    // the first without the second: carving
+    Xor = 4            // where exactly one is
+}
+
+// Which areas of crossing or nested paths are inside (Clipper2's FillRule)
+[global, bind = typed_gml]
+enum ClipperFill : int32
+{
+    EvenOdd = 0,   // inside an odd number of paths: a path inside another makes a hole, whatever its direction
+    NonZero = 1,   // inside any path, unless paths of opposite direction cancel out. The default of new shapes
+    Positive = 2,
+    Negative = 3
+}
+
+// Corners of grown and shrunk shapes (Clipper2's JoinType)
+[global, bind = typed_gml]
+enum ClipperJoin : int32
+{
+    Square = 0,  // cut off at the distance
+    Bevel = 1,   // cut off straight from corner to corner: the fewest points
+    Round = 2,   // round: the default
+    Miter = 3    // sharp, up to the miter limit
+}
+
+// Ends of lines (open paths) when they are given a width (Clipper2's EndType)
+[global, bind = typed_gml]
+enum ClipperEnd : int32
+{
+    Polygon = 0,  // a closed area: grows or shrinks it
+    Joined = 1,   // a closed ring along the path: an outline of the width
+    Butt = 2,     // flat ends at the end points
+    Square = 3,   // flat ends, half the width beyond the end points
+    Round = 4     // round ends
+}
+
+// Numbers in buffers
+[global, bind = typed_gml]
+enum ClipperNumber : int32
+{
+    F32 = 0,  // buffer_f32: 4 bytes, about 7 digits
+    F64 = 1,  // buffer_f64: exact
+    S32 = 2   // buffer_s32: whole pixels
+}
+
+// What __clipper_hold_paths gives
+[global, bind = typed_gml]
+enum ClipperPaths : int32
+{
+    Closed = 0,   // the closed paths, as they are
+    Open = 1,     // the open paths
+    Polygons = 2  // the area as polygons, each an outer path and the holes inside it
+}
+
+// clipper_shape_get_info
+[global]
+class `[[ClipperInfo]]` prototype Object
+{
+    [field] property paths : real { get; set; }       // closed ones
+    [field] property open_paths : real { get; set; }
+    [field] property points : real { get; set; }      // of all paths
+    [field] property polygons : real { get; set; }    // outer paths of the area
+    [field] property holes : real { get; set; }
+    [field] property area : real { get; set; }        // in square pixels
+    [field] property fill : real { get; set; }        // ClipperFill
+    [field, type_hint = `real[]`]
+    property bounds : gmval { get; set; }             // [left, top, right, bottom] of all paths; [0, 0, 0, 0] when empty
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// General
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "GMClipper2 1.0.0"
+[global, bind = typed_gml]
+function clipper_get_version() : string;
+
+// Of Clipper2: "2.0.1"
+[global, bind = typed_gml]
+function clipper_library_version() : string;
+
+// Always true, except on HTML5 for a moment when the game starts, in browsers that load the WebAssembly part late
+[global, bind = typed_gml]
+function clipper_is_ready() : bool;
+
+// ClipperError of the last call (Ok when it worked)
+[global, bind = typed_gml]
+function clipper_last_error_code() : int32;
+
+// Message of the last call that failed ("" after a call that worked)
+[global, bind = typed_gml]
+function clipper_last_error() : string;
+
+// Steps per pixel of the coordinates: 1000 by default (1/1000 pixel). 1 to 1000000; coordinates must stay within
+// +-4e15 / scale pixels. Only while no shape exists
+[global, bind = typed_gml]
+function clipper_set_scale(scale : real) : int32;
+
+[global, bind = typed_gml]
+function clipper_get_scale() : real;
+
+// How many shapes exist: to find those that were never destroyed
+[global, bind = typed_gml]
+function clipper_shape_count() : int32;
+
+// Destroys all shapes. Also runs by itself when the game ends
+[global, finish_fn, bind = typed_gml]
+function clipper_shutdown() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Shapes
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A new, empty shape (ClipperFill.NonZero). Returns it, or a negative ClipperError
+[global, bind = typed_gml]
+function clipper_shape_create() : real;
+
+[global, bind = typed_gml]
+function clipper_shape_destroy(shape : real) : int32;
+
+[global, bind = typed_gml]
+function clipper_shape_exists(shape : real) : bool;
+
+// A second shape with the same paths. Returns it, or a negative ClipperError
+[global, bind = typed_gml]
+function clipper_shape_copy(shape : real) : real;
+
+// Removes all paths
+[global, bind = typed_gml]
+function clipper_shape_clear(shape : real) : int32;
+
+// ClipperFill: how the shape's own paths are read. Results of the functions below are always simple: their fill rule doesn't matter
+[global, bind = typed_gml]
+function clipper_shape_set_fill(shape : real, fill : real) : int32;
+
+[global, bind = typed_gml]
+function clipper_shape_get_fill(shape : real) : int32;
+
+// Adds a closed path. The rectangle, circle, ellipse and polygon all go clockwise on the screen (like outer paths of results), so with ClipperFill.NonZero
+// overlapping ones join
+[global, bind = typed_gml]
+function clipper_shape_add_rect(shape : real, x1 : real, y1 : real, x2 : real, y2 : real) : int32;
+
+// segments: 0 = as many as needed for an error of at most 1/4 pixel
+[global, bind = typed_gml]
+function clipper_shape_add_circle(shape : real, x : real, y : real, radius : real, segments : real) : int32;
+
+[global, bind = typed_gml]
+function clipper_shape_add_ellipse(shape : real, x : real, y : real, radius_x : real, radius_y : real, segments : real) : int32;
+
+// A regular polygon: sides 3 to 1000, angle of the first corner in degrees
+[global, bind = typed_gml]
+function clipper_shape_add_polygon(shape : real, x : real, y : real, radius : real, sides : real, angle : real) : int32;
+
+// Adds the paths of another shape as they are (no union: see clipper_shape_apply)
+[global, bind = typed_gml]
+function clipper_shape_add_shape(shape : real, from : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Combining (booleans)
+// ---------------------------------------------------------------------------------------------------------------------
+
+// A new shape: a ClipperOp b. Open paths of a are cut too (lines in a shape)
+[global, bind = typed_gml]
+function clipper_shape_boolean(a : real, b : real, op : real) : real;
+
+// The same, into a: carving (ClipperOp.Difference) and adding (ClipperOp.Union) without a new shape
+[global, bind = typed_gml]
+function clipper_shape_apply(a : real, b : real, op : real) : int32;
+
+// Makes the shape simple: overlaps joined, crossings resolved, by its fill rule. Merges shapes that were added with clipper_shape_add_shape
+[global, bind = typed_gml]
+function clipper_shape_union_self(shape : real) : int32;
+
+// True when the areas overlap (touching is not overlapping)
+[global, bind = typed_gml]
+function clipper_shape_intersects(a : real, b : real) : bool;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Changing
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Grows (delta > 0) or shrinks (delta < 0) by delta pixels; open paths get a width of 2 * |delta| with their ends. Into the shape.
+// miter_limit: times delta, 2 is usual; arc_tolerance: largest error of round parts in pixels, 0 = automatic
+[global, bind = typed_gml]
+function clipper_shape_offset(shape : real, delta : real, join : real, end : real, miter_limit : real, arc_tolerance : real) : int32;
+
+// A new shape: a band of `width` pixels along every path (closed paths as rings): outlines, roads, borders
+[global, bind = typed_gml]
+function clipper_shape_stroke(shape : real, width : real, join : real, end : real, miter_limit : real, arc_tolerance : real) : real;
+
+// A new shape: the first path of `pattern` swept along every path of `path` (sum), or taken away (difference). For the room an object
+// of that outline needs, or a thick brush
+[global, bind = typed_gml]
+function clipper_shape_minkowski(pattern : real, path : real, difference : bool) : real;
+
+// Removes points that move the outline less than epsilon pixels. Into the shape
+[global, bind = typed_gml]
+function clipper_shape_simplify(shape : real, epsilon : real) : int32;
+
+// Removes closed paths smaller than min_area square pixels (crumbs after carving), and the holes in them. Returns how many went
+[global, bind = typed_gml]
+function clipper_shape_remove_small(shape : real, min_area : real) : int32;
+
+// Keeps only what is inside the rectangle (much faster than an intersection with a rectangle)
+[global, bind = typed_gml]
+function clipper_shape_rect_clip(shape : real, x1 : real, y1 : real, x2 : real, y2 : real) : int32;
+
+[global, bind = typed_gml]
+function clipper_shape_translate(shape : real, dx : real, dy : real) : int32;
+
+// Around the point (x, y)
+[global, bind = typed_gml]
+function clipper_shape_scale(shape : real, scale_x : real, scale_y : real, x : real, y : real) : int32;
+
+// Degrees counter-clockwise on the screen, as in image_angle, around the point (x, y)
+[global, bind = typed_gml]
+function clipper_shape_rotate(shape : real, angle : real, x : real, y : real) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Asking
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml, type_hint = `ClipperInfo?`]
+function clipper_shape_get_info(shape : real) : gmval;
+
+// Of the area, in square pixels
+[global, bind = typed_gml]
+function clipper_shape_area(shape : real) : real;
+
+// Closed paths
+[global, bind = typed_gml]
+function clipper_shape_path_count(shape : real) : int32;
+
+// Points of all paths
+[global, bind = typed_gml]
+function clipper_shape_point_count(shape : real) : int32;
+
+// [left, top, right, bottom]
+[global, bind = typed_gml, type_hint = `real[]`]
+function clipper_shape_get_bounds(shape : real) : gmval;
+
+// By the shape's fill rule. A point on an edge counts as inside
+[global, bind = typed_gml]
+function clipper_shape_contains_point(shape : real, x : real, y : real) : bool;
+
+// Of the closed path number `index`: positive when it goes clockwise on the screen (an outer path of a result), negative for a hole
+[global, bind = typed_gml]
+function clipper_shape_path_area(shape : real, index : real) : real;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// For GMClipper2_Tools
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Adds a path of `points` x, y pairs from a buffer (ClipperNumber). count < 0: up to the end of the buffer
+[global, bind = typed_gml]
+function __clipper_shape_add_buffer(shape : real, [type_hint = buffer] buffer : gmval, offset : real, count : real, number : real, open : bool) : int32;
+
+// Prepare a result and return its size in bytes. __clipper_held_read copies it and forgets it.
+// Paths: u32 count of paths, then each: u32 count of points, then x, y as `number`. Polygons: u32 count, then each:
+// u32 count of holes, the outer path, the holes
+[global, bind = typed_gml]
+function __clipper_hold_paths(shape : real, what : real, number : real) : real;
+// x, y of each corner of each triangle (3 corners each), as `number`
+[global, bind = typed_gml]
+function __clipper_hold_triangles(shape : real, number : real) : real;
+// For vertex_create_buffer_from_buffer, in the format position 3D, colour, texture coordinate (24 bytes a vertex).
+// u = x * u_scale + u_offset, v likewise. lines: the edges for pr_linelist instead of triangles for pr_trianglelist
+[global, bind = typed_gml]
+function __clipper_hold_vertices(shape : real, colour : real, alpha : real, u_scale : real, v_scale : real, u_offset : real, v_offset : real, lines : bool) : real;
+// The shape as bytes, for saving: exact
+[global, bind = typed_gml]
+function __clipper_hold_save(shape : real) : real;
+[global, bind = typed_gml]
+function __clipper_held_read([type_hint = buffer] destination : gmval, offset : real) : int32;
+
+// A shape from __clipper_hold_save's bytes
+[global, bind = typed_gml]
+function __clipper_shape_load([type_hint = buffer] buffer : gmval, offset : real, size : real) : real;
+
+// Double precision without shapes (Clipper2's ClipperD), for one-off sums. The buffer holds subject paths then clip paths, each as
+// u32 count of paths, then each: u32 count of points, x, y as f64. precision: decimal places kept, 0 to 8. The result as in __clipper_hold_paths with F64
+[global, bind = typed_gml]
+function __clipper_hold_d_boolean([type_hint = buffer] buffer : gmval, offset : real, size : real, op : real, fill : real, precision : real) : real;
+// One set of paths in the buffer
+[global, bind = typed_gml]
+function __clipper_hold_d_offset([type_hint = buffer] buffer : gmval, offset : real, size : real, delta : real, join : real, end : real, miter_limit : real, arc_tolerance : real, precision : real) : real;

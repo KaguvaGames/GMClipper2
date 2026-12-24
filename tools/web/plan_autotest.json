@@ -1,0 +1,86 @@
+{
+ "timeout": 1800000,
+ "steps": [
+  {
+   "until": "Entering main loop",
+   "timeout": 120000
+  },
+  {
+   "wait": 1500
+  },
+  {
+   "until": "shot tests ",
+   "timeout": 900000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "tests"
+  },
+  {
+   "until": "shot terrain ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "terrain"
+  },
+  {
+   "until": "shot fog ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "fog"
+  },
+  {
+   "until": "shot offset ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "offset"
+  },
+  {
+   "until": "shot boolean ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "boolean"
+  },
+  {
+   "until": "shot speed ",
+   "timeout": 400000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "speed"
+  },
+  {
+   "until": "shot menu ",
+   "timeout": 120000
+  },
+  {
+   "wait": 300
+  },
+  {
+   "shot": "menu"
+  },
+  {
+   "until": "RESULT=",
+   "timeout": 300000
+  }
+ ]
+}

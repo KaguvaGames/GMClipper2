@@ -1,0 +1,17 @@
+Libraries in GMClipper2. Both are compiled into the extension; nothing extra ships with a game.
+
+Clipper2 2.0.1   Angus Johnson   https://github.com/AngusJohnson/Clipper2   Boost Software License 1.0 (Clipper2/LICENSE)
+  Download: https://github.com/AngusJohnson/Clipper2/archive/refs/tags/Clipper2_2.0.1.tar.gz
+  sha256 2a3693aceab4aed3e39b743e038d87701acc53cf05ed7b2013aab3e0aec5287e (GitHub publishes none to compare with)
+  Kept: CPP/Clipper2Lib/include/clipper2 (without clipper.triangulation.h and clipper.export.h) and src/clipper.engine.cpp,
+  clipper.offset.cpp, clipper.rectclip.cpp. Clipper2's own triangulation is marked beta and is not used.
+
+earcut.hpp 3.2.4   Mapbox   https://github.com/mapbox/earcut.hpp   ISC licence (earcut/LICENSE)
+
+Changes made here (search for "GMClipper2 patch"; redo them after an update, then run tests/run.sh on two platforms):
+  - clipper.core.h includes ../gmclipper2_names.h first: the namespace Clipper2Lib becomes gmcl2_Clipper2Lib, and earcut's
+    mapbox becomes gmcl2_mapbox (two copies in one iOS game must not clash).
+  - std::sin, std::cos, std::acos and std::atan2 in clipper.h and clipper.offset.cpp became gmclip::det_* (src/core/cl_math.cpp):
+    C libraries differ in the last digit, and offsets and circles must give the same points on every platform.
+  - std::sort became std::stable_sort in clipper.engine.cpp and earcut.hpp (the order of equal items differs between C++ libraries).
+  - clipper.h no longer includes clipper.triangulation.h.

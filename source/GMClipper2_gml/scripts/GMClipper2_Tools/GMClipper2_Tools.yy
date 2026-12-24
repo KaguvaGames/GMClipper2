@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMClipper2_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMClipper2_Tools",
+  "parent":{"name":"GMClipper2","path":"folders/GMClipper2.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}
