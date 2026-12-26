@@ -34,6 +34,20 @@ on_ground = clipper_shape_contains_point(ground, x, bbox_bottom + 1);
 [The guide](docs/GUIDE.md) explains every function, with recipes. [Notes for developers](docs/HANDOFF.md) say how it is built
 and tested.
 
+## When to use it
+
+**A good choice for:**
+
+- Ground that explosions cut away, with real holes that the game can ask about.
+- Joining, growing and outlining shapes: roads, borders, glows, and the room that a unit needs.
+- Checking many points in large shapes: 2,000 points took 27 ms on our Windows PC, against 1.8 seconds in plain GML.
+
+**Better with something else:**
+
+- Simple areas: point_in_rectangle, point_in_circle and point_in_triangle are built in.
+- Fog or craters that are only a picture: drawing on a surface with a blend mode is enough and needs no shapes.
+- Games that already use GMProcGen: it has the basic functions to join, cut and grow shapes.
+
 ## How it works
 
 Shapes keep their points as whole numbers of 1/1000 pixel (Clipper2's `Clipper64`), so results are exact and the same on every
