@@ -29,7 +29,7 @@ if (!clipper_failed(vb)) vertex_submit(vb, pr_trianglelist, -1);
 on_ground = clipper_shape_contains_point(ground, x, bbox_bottom + 1);
 ```
 
-![Destructible ground](docs/pictures/terrain.png)
+![Meteors cut craters into layered ground, in the demo](docs/pictures/meteors.jpg)
 
 [The guide](docs/GUIDE.md) explains every function, with recipes. [Notes for developers](docs/HANDOFF.md) say how it is built
 and tested.
@@ -140,8 +140,12 @@ YoYo Games has no Clipper extension, and we found no GameMaker extension that bi
 
 ## Demo
 
-[source/GMClipper2_gml/GMClipper2.yyp](source/GMClipper2_gml/GMClipper2.yyp): destructible ground, fog of war, growing and
-outlines, a boolean playground, speed and the self-test. Every page has a "Back to menu" button.
+[source/GMClipper2_gml/GMClipper2.yyp](source/GMClipper2_gml/GMClipper2.yyp): meteor night, destructible ground, fog of war, growing
+and outlines, a boolean playground, speed and the self-test. Every page has a "Back to menu" button.
+
+**Meteor night** (`scr_cl_night`): click, and a meteor cuts its crater. `clipper_shape_get_polygons` finds the parts that hang on nothing; they
+fall, and a union joins them to the ground where they land. The layers, the grass and the glowing edges are the shader `shd_cl_night`, part of the
+demo. `GMCLIPPER2_SHOW=1` saves it as pictures, 30 for each second, in the folder `show` of the save folder.
 
 | | |
 |---|---|

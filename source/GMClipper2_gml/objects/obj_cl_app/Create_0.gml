@@ -1,5 +1,7 @@
 /// The demo's controller: the menu, one page at a time, and the autotest
 page = undefined;
+show = os_browser == browser_not_a_browser ? environment_get_variable("GMCLIPPER2_SHOW") : ""; // the film of the first page: pictures in the folder show
+film_frames = 0;
 page_name = "menu";
 page_w = 0;
 page_h = 0;
@@ -23,8 +25,8 @@ for (var _i = 0; _i <= parameter_count(); _i++)
     if (string_pos("speed", parameter_string(_i)) > 0) speed = true;
 }
 if (speed) autotest = true;
-order = speed ? ["speed"] : ["tests", "terrain", "fog", "offset", "boolean", "speed", "menu"];
-press_order = speed ? [] : ["menu", "terrain", "fog", "offset", "boolean", "speed", "tests"];
+order = speed ? ["speed"] : ["tests", "night", "terrain", "fog", "offset", "boolean", "speed", "menu"];
+press_order = speed ? [] : ["menu", "night", "terrain", "fog", "offset", "boolean", "speed", "tests"];
 turn = -1;
 frames = 0;
 shot = "";
@@ -44,6 +46,7 @@ open_page = function(_name)
     page_name = _name;
     switch (_name)
     {
+        case "night": page = new DemoNightPage(autotest, show != ""); break;
         case "terrain": page = new DemoTerrainPage(autotest); break;
         case "fog": page = new DemoFogPage(autotest); break;
         case "offset": page = new DemoOffsetPage(); break;

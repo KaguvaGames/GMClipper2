@@ -14,6 +14,11 @@ press_count = press_seen; // the buttons drawn in the last frame
 press_seen = 0;
 press_index = -1;
 if (!clipper_is_ready()) exit; // browsers: for a moment after the start
+if (show != "")
+{
+    if (page == undefined) open_page("night");
+    if (++film_frames > 60 * 14) game_end();
+}
 if (page != undefined) page.step(min(delta_time / 1000000, 0.1));
 if (!autotest)
 {
