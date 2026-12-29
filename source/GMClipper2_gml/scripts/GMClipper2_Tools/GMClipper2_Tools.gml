@@ -1,7 +1,7 @@
 // GMClipper2_Tools: the functions most games use. They take and give GML arrays, have optional arguments, and make buffers and
 // vertex buffers. Paths are flat arrays [x0, y0, x1, y1, ...]. The functions of the extension itself are in GMClipper2_API.
 //
-// Uses GMClipper2 by Kaguva Games (credit line: see LICENSE), with Clipper2 by Angus Johnson.
+// Uses GMClipper2 by Kaguva (credit line: see LICENSE), with Clipper2 by Angus Johnson.
 
 // ------------------------------------------------------------------------------------------------------------------- inside
 

@@ -154,11 +154,11 @@ demo. `GMCLIPPER2_SHOW=1` saves it as pictures, 30 for each second, in the folde
 
 ## Support
 
-GMClipper2 is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMClipper2 is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-[LICENSE](LICENSE): free, also in games that you sell, with the credit line "Uses GMClipper2 by Kaguva Games". Clipper2 is
+[LICENSE](LICENSE): free, also in games that you sell, with the credit line "Uses GMClipper2 by Kaguva". Clipper2 is
 used under the Boost Software License, earcut.hpp under the ISC License: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt).
 Their authors have nothing to do with GMClipper2 and don't recommend it.
